@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo app de maquinário</title>
+<meta name="claude:search" content="Protótipo navegável de um aplicativo de alocação de máquinas pesadas e apontamento de horímetro para construção civil. Alterna entre a visão do funcionário (operador, no celular) e a do engenheiro (painel do gestor). O operador inicia e encerra turnos com foto e horímetro; o engenheiro vê indicadores, alertas, cadastros e relatórios. Visual amarelo e grafite de canteiro de obras.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Narrow:wght@700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><span class="logo">H</span> HoriApp <small>protótipo</small></div>
+  <nav class="switch" role="tablist" aria-label="Escolher visão">
+    <button id="tab-op" role="tab" aria-selected="true" data-view="op">Funcionário</button>
+    <button id="tab-eng" role="tab" aria-selected="false" data-view="eng">Engenheiro</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ===== VISÃO DO FUNCIONÁRIO (OPERADOR) ===== -->
+  <section id="view-op" class="view">
+    <div class="intro">
+      <h1>Visão do funcionário</h1>
+      <p>App de celular do operador: abre o turno, acompanha o cronômetro e fecha com foto e horímetro.</p>
+    </div>
+
+    <div class="phone">
+      <div class="phone-bar"><span>9:41</span><span id="net">● Online</span></div>
+      <div class="phone-head">
+        <div>
+          <b>Olá, Carlos</b>
+          <small>Operador · Mat. 0142</small>
+        </div>
+        <button class="ghost" id="btn-hist" type="button">Histórico</button>
+      </div>
+
+      <!-- Tela 1: início de turno -->
+      <form class="screen" id="s-inicio" novalidate>
+        <h2>Iniciar turno</h2>
+        <label>Obra / cliente
+          <select id="f-obra"></select>
+        </label>
+        <label>Equipamento
+          <select id="f-maq"></select>
+        </label>
+        <label>Horímetro inicial (h)
+          <input id="f-hi" type="number" inputmode="decimal" step="0.1" placeholder="Ex.: 4.521,3">
+        </label>
+        <div class="photo" id="ph-ini">
+          <div class="shot" aria-hidden="true"></div>
+          <button type="button" class="cam" data-photo="ini">Tirar foto do horímetro</button>
+          <small>Obrigatório · só pela câmera</small>
+        </div>
+        <p class="err" id="e-inicio" role="alert"></p>
+        <button class="big go" type="submit">Iniciar operação</button>
+      </form>
+
+      <!-- Tela 2: cronômetro -->
+      <div class="screen" id="s-ativo" hidden>
+        <div class="status"><span class="dot"></span> Operação em andamento</div>
+        <div class="clock" id="clock">00:00:00</div>
+        <dl class="info" id="ativo-info"></dl>
+        <button type="button" class="ghost small" id="btn-skip">Avançar 1 hora (simulação)</button>
+        <button type="button" class="big stop" id="btn-fechar">Encerrar turno</button>
+      </div>
+
+      <!-- Tela 3: fechamento -->
+      <form class="screen" id="s-fecha" hidden novalidate>
+        <h2>Fechar operação</h2>
+        <dl class="info" id="fecha-info"></dl>
+        <label>Horímetro final (h)
+          <input id="f-hf" type="number" inputmode="decimal" step="0.1">
+        </label>
+        <div class="photo" id="ph-fim">
+          <div class="shot" aria-hidden="true"></div>
+          <button type="button" class="cam" data-photo="fim">Tirar foto de fechamento</button>
+          <small>Obrigatório · só pela câmera</small>
+        </div>
+        <label>Notas ou ocorrências
+          <textarea id="f-nota" rows="3" placeholder="Operação finalizada sem intercorrências."></textarea>
+        </label>
+        <label class="check"><input type="checkbox" id="f-falha"> Registrar falha na máquina</label>
+        <p class="err" id="e-fecha" role="alert"></p>
+        <button class="big go" type="submit">Concluir fechamento</button>
+        <button class="ghost" type="button" id="btn-voltar">Voltar</button>
+      </form>
+
+      <!-- Tela 4: concluído -->
+      <div class="screen" id="s-ok" hidden>
+        <div class="done">✓</div>
+        <h2>Turno enviado</h2>
+        <dl class="info" id="ok-info"></dl>
+        <p class="muted">O engenheiro já recebeu a notificação. Veja na aba Engenheiro.</p>
+        <button class="big go" type="button" id="btn-novo">Novo turno</button>
+      </div>
+
+      <!-- Tela 5: histórico -->
+      <div class="screen" id="s-hist" hidden>
+        <h2>Meus turnos recentes</h2>
+        <ul class="list" id="hist-list"></ul>
+        <button class="ghost" type="button" id="btn-hist-back">Voltar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== VISÃO DO ENGENHEIRO (GESTOR) ===== -->
+  <section id="view-eng" class="view" hidden>
+    <div class="intro">
+      <h1>Visão do engenheiro</h1>
+      <p>Painel do escritório: frota em tempo real, aprovação de turnos, cadastros e relatórios.</p>
+    </div>
+
+    <nav class="subnav" aria-label="Seções do painel">
+      <button data-sec="dash" class="on">Painel</button>
+      <button data-sec="turnos">Turnos <span class="badge" id="b-pend"></span></button>
+      <button data-sec="cad">Cadastros</button>
+      <button data-sec="rel">Relatórios</button>
+    </nav>
+
+    <!-- Painel -->
+    <div class="sec" id="sec-dash">
+      <div class="kpis" id="kpis"></div>
+      <div class="cols">
+        <div class="card">
+          <h3>Operações recentes</h3>
+          <ul class="feed" id="feed"></ul>
+        </div>
+        <div class="card">
+          <h3>Alertas pendentes</h3>
+          <ul class="feed" id="alerts"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Turnos -->
+    <div class="sec" id="sec-turnos" hidden>
+      <div class="card">
+        <h3>Turnos para aprovação</h3>
+        <p class="muted">Horas líquidas = duração bruta menos 1 h de almoço (em turnos acima de 6 h). Alerta quando a diferença para o horímetro passa de 0,5 h.</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Operador</th><th>Máquina</th><th>Obra</th><th>Líquidas</th><th>Horímetro</th><th>Situação</th><th></th></tr></thead>
+            <tbody id="t-turnos"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cadastros -->
+    <div class="sec" id="sec-cad" hidden>
+      <div class="pills" id="cad-tabs">
+        <button data-cad="maq" class="on">Máquinas</button>
+        <button data-cad="obra">Clientes / obras</button>
+        <button data-cad="pes">Pessoas</button>
+      </div>
+      <div class="card">
+        <div class="row-head">
+          <h3 id="cad-title">Máquinas</h3>
+          <button class="go small-btn" type="button" id="btn-add">+ Adicionar</button>
+        </div>
+        <form id="cad-form" class="inline" hidden>
+          <input id="cad-a" placeholder="Nome">
+          <input id="cad-b" placeholder="Detalhe">
+          <button class="go small-btn" type="submit">Salvar</button>
+        </form>
+        <ul class="list" id="cad-list"></ul>
+      </div>
+    </div>
+
+    <!-- Relatórios -->
+    <div class="sec" id="sec-rel" hidden>
+      <div class="card">
+        <h3>Central de relatórios</h3>
+        <div class="filters">
+          <label>Período
+            <select id="r-per"><option>Dezembro/2026</option><option>Novembro/2026</option></select>
+          </label>
+          <label>Agrupar por
+            <select id="r-grp">
+              <option value="obra">Cliente / obra</option>
+              <option value="maq">Máquina</option>
+              <option value="op">Operador</option>
+            </select>
+          </label>
+        </div>
+        <div id="r-bars" class="bars"></div>
+        <div class="row-end">
+          <button class="ghost" type="button" id="btn-exp">Exportar (PDF / Excel)</button>
+        </div>
+        <p class="muted" id="r-msg" role="status"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<footer>Dados fictícios, apenas para demonstração.</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
